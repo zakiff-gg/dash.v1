@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboard SSP · PT Sirla Sirli Puteri</title>
+  <meta name="description" content="Dashboard admin PT Sirla Sirli Puteri (SSP): karyawan, absensi, gantungan, proyek, dan bon.">
+  <meta name="theme-color" content="#0f1b2d">
+  <link rel="icon" type="image/png" href="assets/logo.png">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <link rel="stylesheet" href="css/components.css">
+</head>
+<body>
+  <div id="boot" class="boot">
+    <span class="spinner spinner--lg"></span>
+    <p>Memuat dashboard…</p>
+  </div>
+
+  <!-- ===== LOGIN ===== -->
+  <div id="login-view" class="login-shell" hidden>
+    <div class="login-card">
+      <aside class="login-brand">
+        <div class="brand-lockup">
+          <img class="brand-logo" src="assets/logo.png" alt="Logo PT Sirla Sirli Puteri"
+               onerror="this.classList.add('is-missing'); this.nextElementSibling.hidden = false;">
+          <span class="brand-mark" hidden>SSP</span>
+        </div>
+        <h1>PT Sirla Sirli Puteri</h1>
+        <p>Dashboard admin untuk absensi, upah, gantungan, proyek, dan bon karyawan.</p>
+        <ul class="login-points">
+          <li>Absensi harian &amp; rekap upah otomatis</li>
+          <li>Dokumen karyawan tersimpan di Google Drive</li>
+          <li>Saldo bon terkontrol dan tercatat</li>
+        </ul>
+        <span class="version-pill" data-version></span>
+      </aside>
+      <form class="login-form" id="login-form" novalidate>
+        <h2>Masuk ke dashboard</h2>
+        <p class="muted">Gunakan akun admin yang dibuat lewat Apps Script.</p>
+        <div id="login-error" class="form-alert" hidden></div>
+        <label class="field">
+          <span>Username</span>
+          <input name="username" autocomplete="username" required placeholder="admin">
+        </label>
+        <label class="field">
+          <span>Password</span>
+          <input name="password" type="password" autocomplete="current-password" required placeholder="••••••••">
+        </label>
+        <button class="btn btn--primary btn--block" type="submit" id="login-submit">Masuk</button>
+        <p class="login-hint">Lupa password? Atur ulang lewat Script Properties <code>ADMIN_PASSWORD</code> lalu jalankan <code>setupAdmin()</code>.</p>
+        <span class="version-pill version-pill--light" data-version></span>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===== APP ===== -->
+  <div id="app-view" class="app" hidden>
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar__brand">
+        <img class="brand-logo brand-logo--sm" src="assets/logo.png" alt="Logo PT Sirla Sirli Puteri"
+             onerror="this.classList.add('is-missing'); this.nextElementSibling.hidden = false;">
+        <span class="brand-mark brand-mark--sm" hidden>SSP</span>
+        <div class="sidebar__brand-text">
+          <strong>PT Sirla Sirli Puteri</strong>
+          <span>Dashboard Admin</span>
+        </div>
+      </div>
+      <nav class="sidebar__nav" id="sidebar-nav" aria-label="Menu utama"></nav>
+      <div class="sidebar__foot">
+        <span class="version-pill version-pill--dark" data-version></span>
+        <p>Panduan deploy ada di <code>docs/SETUP.md</code></p>
+      </div>
+    </aside>
+    <div class="sidebar-backdrop" id="sidebar-backdrop"></div>
+
+    <div class="main">
+      <header class="topbar">
+        <button class="icon-btn topbar__menu" id="menu-toggle" aria-label="Buka menu">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+        <div class="topbar__titles">
+          <span class="topbar__eyebrow">Dashboard Admin</span>
+          <h1 id="page-title">Beranda</h1>
+        </div>
+        <div class="topbar__user">
+          <div class="user-chip">
+            <span class="avatar" id="user-avatar">A</span>
+            <span class="user-chip__meta">
+              <strong id="user-name">Admin</strong>
+              <small id="user-role">admin</small>
+            </span>
+          </div>
+          <button class="btn btn--ghost btn--sm" id="logout-btn" type="button">Keluar</button>
+        </div>
+      </header>
+
+      <main class="content" id="content"></main>
+
+      <footer class="app-footer">
+        <span>PT Sirla Sirli Puteri · Dashboard SSP <span data-version></span> · Google Apps Script + GitHub Pages</span>
+      </footer>
+    </div>
+  </div>
+
+  <div id="modal-root"></div>
+  <div id="toast-root" class="toast-root" aria-live="polite" aria-atomic="false"></div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>

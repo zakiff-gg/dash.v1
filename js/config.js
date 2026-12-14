@@ -8,7 +8,7 @@ export const APP_CONFIG = {
   APP_VERSION: '1.0',
 
   // GANTI dengan URL Web App Apps Script yang diakhiri /exec
-  API_URL: 'https://script.google.com/macros/s/GANTI_DEPLOYMENT_ID/exec',
+  API_URL: 'https://script.google.com/macros/s/AKfycbwd-DAQyeH4djOVjnfY8lhG5iWeeKqjXVifJpMAUn9gjKcAwrs_PuvFmYaptE9Lwi9ePw/exec',
 
   PAGE_SIZE: 10,
   BON_PAGE_SIZE: 20,

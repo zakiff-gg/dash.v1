@@ -69,7 +69,6 @@
       <nav class="sidebar__nav" id="sidebar-nav" aria-label="Menu utama"></nav>
       <div class="sidebar__foot">
         <span class="version-pill version-pill--dark" data-version></span>
-        <p>Panduan deploy ada di <code>docs/SETUP.md</code></p>
       </div>
     </aside>
     <div class="sidebar-backdrop" id="sidebar-backdrop"></div>
@@ -84,6 +83,12 @@
           <h1 id="page-title">Beranda</h1>
         </div>
         <div class="topbar__user">
+          <button class="btn btn--ghost btn--sm sync-btn" id="sync-btn" type="button">
+            <span class="sync-dot" id="sync-dot"></span>
+            <span id="sync-label">Sinkron</span>
+            <small id="sync-time">Terakhir —</small>
+            <span class="sync-pending" id="sync-pending" hidden>0</span>
+          </button>
           <div class="user-chip">
             <span class="avatar" id="user-avatar">A</span>
             <span class="user-chip__meta">
@@ -96,10 +101,6 @@
       </header>
 
       <main class="content" id="content"></main>
-
-      <footer class="app-footer">
-        <span>PT Sirla Sirli Puteri · Dashboard SSP <span data-version></span> · Google Apps Script + GitHub Pages</span>
-      </footer>
     </div>
   </div>
 

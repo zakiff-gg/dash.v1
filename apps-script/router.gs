@@ -33,10 +33,14 @@ var ROUTES = {
 
   'absensi.rekap': { auth: true, handler: rekapBulanan_ },
   'absensi.rekapProyek': { auth: true, handler: rekapProyek_ },
+  'absensi.potonganSet': { auth: true, handler: potonganSet_ },
+  'absensi.potonganReset': { auth: true, handler: potonganReset_ },
 
   'gantungan.list': { auth: true, handler: gantunganList_ },
   'gantungan.create': { auth: true, handler: gantunganCreate_ },
   'gantungan.saldo': { auth: true, handler: gantunganSaldo_ },
+
+  'sync.export': { auth: true, handler: syncExport_ },
 
   'bon.list': { auth: true, handler: bonList_ },
   'bon.create': { auth: true, handler: bonCreate_ },

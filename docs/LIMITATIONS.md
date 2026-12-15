@@ -32,7 +32,7 @@ beberapa request/batch atau gunakan trigger terjadwal yang menyimpan progres per
 | Email terkirim | ±100/hari | Tidak dipakai di v1.0 |
 
 Mitigasi: cache daftar karyawan/proyek (5 menit), hindari polling otomatis, muat data sesuai
-kebutuhan (pagination bon, rekap per bulan).
+kebutuhan (pagination bon, rekap per rentang maksimal 62 hari).
 
 ---
 
@@ -44,6 +44,7 @@ kebutuhan (pagination bon, rekap per bulan).
 | Base64 membengkak ±33% | Pengecekan ukuran dilakukan sebelum decode (`ceil(len*3/4)`) |
 | CacheService: ±100 KB per key, maks 6 jam | Hanya daftar karyawan/proyek yang di-cache; data absensi/bon tidak |
 | Script Properties: ±500 KB total, ±9 KB per nilai | Sesi disimpan per token (kecil) + auto-prune; cache memakai versi kecil |
+| Snapshot offline di browser | Disimpan di IndexedDB; ribuan baris masih wajar, data sangat besar memperlambat sinkron awal |
 | Spreadsheet maksimal 10 juta sel | Satu baris per absensi/proyek/hari; ribuan baris masih aman bertahun-tahun |
 | Drive gratis 15 GB | 3 file per karyawan, maks 5 MB/file; ganti file lama (dipindah ke trash) |
 
@@ -108,9 +109,40 @@ tahun bila data absensi sudah sangat besar, dan bersihkan file Drive di trash se
   “Sheet … belum ada”. Jalankan `setupSpreadsheet()` untuk membuat ulang sheet kosong.
 - Rekap mengandalkan data di sheet Absensi. Sinkronisasi dari sistem lain (`absensi.sync`)
   hanya memperbarui baris yang sudah ada dan **tidak menimpa Jam Lembur**.
+- Rekap dibatasi **62 hari** per request agar aman dari batas waktu eksekusi. Untuk periode
+  lebih panjang, tarik beberapa rentang lalu jumlahkan manual/CSV.
+- Hari kerja dihitung dari jam: masuk **dan** pulang = 1 hari, hanya salah satu = 1/2 hari,
+  tanpa jam tetapi status Hadir = 1 hari. Bila ada beberapa baris proyek pada tanggal yang sama,
+  hanya kredit terbesar yang dihitung agar hari tidak dobel.
 - Gantungan adalah ledger terpisah: tidak mengubah rekap upah/lembur. Nominal pelepasan
   dihitung FIFO dari upah yang tercatat saat gantungan dibuat, sehingga koreksi upah harian
   karyawan tidak mengubah saldo gantungan lama.
+
+---
+
+## 7a. Mode offline
+
+- Snapshot seluruh data disimpan di **IndexedDB** perangkat (fallback `localStorage` bila
+  IndexedDB tidak tersedia). Ukuran data yang sangat besar dapat memperlambat unduhan awal;
+  bersihkan data situs bila snapshot rusak, lalu login dan tekan **Sinkron**.
+- App shell (HTML/CSS/JS) di-cache **service worker**, sehingga dashboard tetap bisa dibuka
+  tanpa internet setelah dikunjungi sekali saat online. Service worker hanya aktif di HTTPS
+  atau `localhost`; mode incognito/private tertentu dapat membatasi cache.
+- Setelah mengubah file statis, naikkan `CACHE_VERSION` di `sw.js` agar cache lama dibuang.
+  Bila tampilan terasa “nyangkut” di versi lama, hapus data situs lalu muat ulang saat online.
+- Saat offline, data ditampilkan dari snapshot terakhir — bisa tertinggal dari server sampai
+  sinkron berikutnya. Sinkron berjalan otomatis saat online, setelah perubahan, dan lewat
+  tombol **Sinkron** — selama dashboard masih terbuka. Browser tidak melanjutkan antrean
+  setelah tab ditutup; buka kembali dashboard saat online agar antrean terkirim.
+- Penulisan offline masuk **antrean berurutan** dan dikirim saat online. Bila server menolak
+  satu perubahan (mis. validasi/NIK duplikat), perubahan itu dibuang dari antrean dan
+  dilaporkan lewat toast; perubahan lain tetap dikirim.
+- Konflik antar-perangkat diselesaikan dengan **data terakhir yang tiba di server** (tidak ada
+  merge otomatis). Hindari mengedit baris yang sama dari dua perangkat saat offline.
+- Tambah karyawan/proyek baru dan unggah/hapus dokumen **tidak** bisa offline karena memerlukan
+  folder/ID dari server.
+- Snapshot berisi data sensitif (termasuk NIK). Gunakan perangkat tepercaya dan logout dari
+  perangkat bersama. Logout tidak otomatis menghapus snapshot offline.
 
 ---
 

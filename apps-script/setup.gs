@@ -14,6 +14,7 @@ var TEXT_COLUMNS_ = {
   Absensi: ['A', 'B', 'C', 'D', 'E', 'F', 'I'],
   Gantungan: ['A', 'B', 'C', 'I'],
   Bon: ['A', 'B', 'C', 'G'],
+  Potongan: ['A', 'B', 'C', 'D'],
   Users: ['A', 'B', 'C']
 };
 

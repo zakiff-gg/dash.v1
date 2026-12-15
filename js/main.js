@@ -5,7 +5,7 @@ import { APP_CONFIG } from './config.js';
 import { MENU } from './menu.js';
 import { icon } from './icons.js';
 import { login, logout, isLoggedIn, getUser, clearSession, getSession } from './auth.js';
-import { initRouter, renderRoute } from './router.js';
+import { initRouter, renderRoute, refreshRoute } from './router.js';
 import { toast, confirmDialog, setBusy } from './ui.js';
 import { escapeHtml, initials } from './utils.js';
 
@@ -13,10 +13,43 @@ const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => Array.from(document.querySelectorAll(selector));
 
 let authExpiredToastShown = false;
+let offlinePrimed = false;
+let queuedToastAt = 0;
+
+async function primeOffline() {
+  if (offlinePrimed) return;
+  try {
+    const [{ initOffline }, { initSyncUi }] = await Promise.all([
+      import('./offline.js'),
+      import('./sync-ui.js')
+    ]);
+    await initOffline();
+    initSyncUi();
+    offlinePrimed = true;
+  } catch (err) {
+    console.warn('Mode offline tidak siap:', err);
+  }
+}
 
 function setVersionLabels() {
   $$('[data-version]').forEach((el) => {
     el.textContent = `v${APP_CONFIG.APP_VERSION}`;
+  });
+}
+
+/**
+ * Cache app shell lewat service worker agar dashboard tetap bisa dibuka saat offline.
+ * Hanya berjalan di HTTPS atau localhost (syarat service worker).
+ */
+function registerServiceWorker() {
+  if (!('serviceWorker' in navigator)) return;
+  const host = location.hostname;
+  const secure = location.protocol === 'https:' || host === 'localhost' || host === '127.0.0.1';
+  if (!secure) return;
+  window.addEventListener('load', () => {
+    navigator.serviceWorker
+      .register(new URL('../sw.js', import.meta.url))
+      .catch((err) => console.warn('Service worker tidak aktif:', err));
   });
 }
 
@@ -134,6 +167,7 @@ function wireLogin() {
     try {
       const session = await login(username, password);
       form.reset();
+      await primeOffline();
       toast(`Selamat datang, ${session.user.username}.`, 'success');
       showApp();
     } catch (err) {
@@ -172,22 +206,36 @@ function wireSessionEvents() {
   window.addEventListener('auth:login-required', () => {
     if (!isLoggedIn()) showLogin();
   });
+
+  window.addEventListener('offline:queued', () => {
+    const now = Date.now();
+    if (now - queuedToastAt < 2000) return;
+    queuedToastAt = now;
+    toast('Tersimpan di perangkat. Perubahan akan disinkronkan saat online.', 'info', 4500);
+  });
+
+  window.addEventListener('sync:complete', (event) => {
+    if (!event.detail || !event.detail.manual) return;
+    if (document.querySelector('.modal-overlay')) return;
+    refreshRoute();
+  });
 }
 
 function boot() {
   setVersionLabels();
-  const session = getSession();
-  if (session) {
-    // Validasi ringan terhadap server agar token tidak basi.
-    showApp();
-  } else {
-    showLogin();
-  }
   renderSidebar();
   wireSidebar();
   wireLogin();
   wireLogout();
   wireSessionEvents();
+  registerServiceWorker();
+
+  const session = getSession();
+  if (session) {
+    primeOffline().then(() => showApp());
+  } else {
+    showLogin();
+  }
 
   // Cek sesi ke backend tanpa memblokir render.
   if (session) {

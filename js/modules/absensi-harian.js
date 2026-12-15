@@ -87,6 +87,7 @@ export async function render(container) {
         <div id="a-table"></div>
         <div class="table-note">
           ${icon('info', 14)} Satu karyawan boleh dicatat di beberapa proyek pada tanggal yang sama.
+          Isi <strong>jam masuk dan jam pulang</strong> untuk 1 hari penuh; hanya salah satu = <strong>1/2 hari</strong>.
           Lembur dijumlahkan per hari pada rekap. Baris <strong>Belum absen</strong> berarti belum ada data untuk proyek tersebut.
         </div>
       </section>
@@ -148,6 +149,7 @@ export async function render(container) {
             <th>Karyawan</th>
             <th>Proyek</th>
             <th>Status</th>
+            <th class="num">Hari</th>
             <th>Masuk</th>
             <th>Pulang</th>
             <th class="num">Lembur</th>
@@ -174,6 +176,7 @@ export async function render(container) {
                 </td>` : ''}
                 <td>${row.proyekId ? `<span class="mono small">${escapeHtml(row.proyekId)}</span><br><span class="small">${escapeHtml(row.proyekNama || '-')}</span>${row.proyekPelaksana ? `<br><span class="small muted">${escapeHtml(row.proyekPelaksana)}</span>` : ''}` : '<span class="small muted">Belum dipilih</span>'}</td>
                 <td>${row.belumAbsen ? badge('Belum absen') : badge(row.status)}</td>
+                <td class="num">${row.belumAbsen || !row.hariKredit ? '—' : (row.hariKredit === 0.5 ? '1/2' : formatDesimal(row.hariKredit))}</td>
                 <td class="nowrap">${escapeHtml(row.jamMasuk || '—')}</td>
                 <td class="nowrap">${escapeHtml(row.jamPulang || '—')}</td>
                 <td class="num">${row.jamLembur ? `${formatDesimal(row.jamLembur)} j` : '—'}</td>
@@ -240,6 +243,7 @@ export async function render(container) {
         <label class="field">
           <span>Jam pulang</span>
           <input type="time" name="jamPulang" value="${escapeHtml(row ? row.jamPulang : '')}">
+          <span class="hint">Isi masuk &amp; pulang = 1 hari. Hanya salah satu = 1/2 hari.</span>
         </label>
         <label class="field">
           <span>Jam lembur</span>

@@ -744,3 +744,114 @@ a.stat-card:hover {
   gap: 10px;
   align-items: flex-start;
 }
+
+/* ===== Sinkron header ===== */
+.sync-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.sync-btn small {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.72rem;
+}
+.sync-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--success);
+  flex: 0 0 auto;
+}
+.sync-dot.is-offline { background: var(--warning); }
+.sync-dot.is-syncing {
+  background: var(--primary);
+  animation: sync-pulse 0.9s ease-in-out infinite;
+}
+.sync-pending {
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--warning-soft);
+  color: var(--warning);
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-align: center;
+}
+@keyframes sync-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.8); }
+}
+@media (max-width: 720px) {
+  .sync-btn small { display: none; }
+  .sync-btn #sync-label { display: none; }
+}
+
+/* ===== Rekap grid tanggal ===== */
+.grid-table th,
+.grid-table td {
+  white-space: nowrap;
+  padding: 7px 8px;
+}
+.grid-table thead th.day-col,
+.grid-table td.cell-day {
+  text-align: center;
+  min-width: 36px;
+  padding-left: 4px;
+  padding-right: 4px;
+}
+.grid-table thead th.day-col small {
+  display: block;
+  font-weight: 500;
+  color: var(--muted);
+  font-size: 0.65rem;
+}
+.grid-table thead th.month-col {
+  text-align: center;
+  border-left: 1px solid var(--border);
+  font-size: 0.72rem;
+  color: var(--muted);
+  letter-spacing: 0.02em;
+}
+.grid-table td.cell-day {
+  font-weight: 700;
+  color: var(--success);
+}
+.grid-table td.cell-day--half { color: var(--warning); }
+.grid-table td.cell-day--off { color: var(--muted-2); font-weight: 500; }
+.grid-table th.grid-sticky,
+.grid-table td.grid-sticky {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  background: var(--surface);
+  box-shadow: 1px 0 0 var(--border);
+}
+.grid-table tfoot td.grid-sticky { background: var(--surface-2); }
+.grid-table tfoot td { font-weight: 700; background: var(--surface-2); }
+.grid-table td.potongan-cell { padding-top: 4px; padding-bottom: 4px; }
+.potongan-edit {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+  padding: 3px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  line-height: 1.2;
+}
+.potongan-edit:hover { background: rgba(15, 23, 42, 0.06); }
+.potongan-edit .mode { font-size: 0.65rem; font-weight: 600; letter-spacing: 0.01em; }
+.potongan-edit .mode--manual { color: var(--warning); }
+.potongan-edit .mode--auto { color: var(--muted); }
+.legend-dot {
+  display: inline-block;
+  min-width: 18px;
+  text-align: center;
+  font-weight: 700;
+}

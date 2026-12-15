@@ -7,7 +7,7 @@
 var ABS_STATUS_ = ['Hadir', 'Izin', 'Sakit', 'Alpha'];
 
 function mapAbsensi_(row) {
-  return {
+  var mapped = {
     id: trim_(row['ID']),
     uid: trim_(row['UID']).toUpperCase(),
     tanggal: toDateKey_(row['Tanggal']),
@@ -19,6 +19,8 @@ function mapAbsensi_(row) {
     keterangan: sanitizeText_(row['Keterangan'], 250),
     rowNumber: row.__row
   };
+  mapped.hariKredit = hariKreditAbsensi_(mapped);
+  return mapped;
 }
 
 function readAbsensiRows_() {
@@ -106,6 +108,7 @@ function absensiHarian_(payload) {
           jamMasuk: r.jamMasuk,
           jamPulang: r.jamPulang,
           jamLembur: r.jamLembur,
+          hariKredit: r.hariKredit,
           keterangan: r.keterangan,
           belumAbsen: false
         });
@@ -125,6 +128,7 @@ function absensiHarian_(payload) {
         jamMasuk: '',
         jamPulang: '',
         jamLembur: 0,
+        hariKredit: 0,
         keterangan: '',
         belumAbsen: true
       });

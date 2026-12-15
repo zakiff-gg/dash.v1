@@ -16,13 +16,18 @@ database Google Spreadsheet + penyimpanan dokumen Google Drive.
 1. **Beranda** — jumlah karyawan aktif, hadir hari ini, proyek aktif, total lembur bulan ini,
    total saldo bon, total saldo gantungan (catatan terpisah).
 2. **Karyawan** — pencarian, filter status, pagination, tambah/edit, nonaktifkan (soft delete).
-   Validasi NIK 16 digit, no HP Indonesia, upah angka, NIK unik. Folder Drive otomatis + unggah/pratinjau/hapus dokumen
+   **Hanya nama yang wajib**; NIK, no HP, dan upah harian boleh dikosongkan dan diisi kemudian
+   (NIK 16 digit unik & no HP Indonesia divalidasi bila diisi). Folder Drive otomatis + unggah/pratinjau/hapus dokumen
    (Pas Foto, KTP, MCU; JPG/PNG/PDF maks 5 MB). Halaman detail: data diri, ringkasan absensi bulan berjalan,
    saldo bon, saldo gantungan.
 3. **Absensi**
    - **Absensi Harian** — per tanggal & proyek, status "Belum absen", input/koreksi manual, input massal (batch).
-   - **Rekap & Upah** — rekap bulanan (Hadir/Izin/Sakit/Alpha, hari kerja, lembur, estimasi upah)
-     dan rekap per proyek, filter per pelaksana, rincian per proyek, export CSV.
+     Absen dua kali sehari: masuk pagi & pulang sore = **1 hari**, hanya salah satu = **1/2 hari**.
+   - **Rekap & Upah** — tabel grid tanggal (✓ penuh / 1/2 setengah), periode gajian **4 minggu**
+     (default 28 hari terakhir, rentang tanggal bisa diubah), total hari/lembur/upah, rekap per proyek,
+     filter per pelaksana, export CSV. Upah bersih = (hari × upah harian) + (jam lembur × tarif lembur)
+     − **potongan bon**. Potongan bon otomatis memakai saldo bon outstanding dan bisa diedit manual
+     per karyawan/periode (tersimpan di sheet `Potongan`, kembali otomatis bila direset).
    - **Master Proyek** — tambah/edit/ubah status Aktif/Selesai (tanpa hapus permanen),
      dengan pelaksana **PT Sirla Sirli Puteri** atau **Mandor Khayat**.
 4. **Gantungan** — ledger terpisah untuk absensi/upah yang **ditahan** (per karyawan, satuan hari upah).
@@ -32,19 +37,28 @@ database Google Spreadsheet + penyimpanan dokumen Google Drive.
 5. **Bon** — bon, pelunasan, pembatalan (koreksi tanpa hapus), saldo per karyawan & total, riwayat + filter, export CSV.
 6. **Keamanan** — login admin, password hash salted-SHA256, token sesi 8 jam, semua action sensitif wajib token,
    validasi ulang di backend, LockService untuk penulisan.
+7. **Mode offline** — setelah login pertama, seluruh data diunduh ke browser (IndexedDB) dan
+   app shell di-cache service worker, sehingga dashboard tetap bisa dibuka tanpa internet.
+   Daftar/rekap tetap bisa dibuka; input absensi, bon, gantungan, dan edit data
+   masuk antrean lalu disinkronkan otomatis saat online. Tombol **Sinkron** menampilkan status,
+   jam sinkron terakhir, dan jumlah perubahan tertunda.
 
 ## Struktur folder
 
 ```
 .
 ├─ index.html
+├─ sw.js                 # service worker: cache app shell untuk mode offline
 ├─ css/
 │  ├─ base.css
 │  ├─ layout.css
 │  └─ components.css
 ├─ js/
 │  ├─ config.js          # API_URL + versi aplikasi
-│  ├─ api.js             # fetch wrapper (text/plain JSON + token)
+│  ├─ http.js            # transport POST text/plain + token
+│  ├─ api.js             # API offline-first (server ↔ snapshot lokal)
+│  ├─ offline.js         # snapshot IndexedDB + antrean tulis
+│  ├─ sync-ui.js         # tombol & indikator sinkron di header
 │  ├─ auth.js            # sesi login di browser
 │  ├─ router.js          # hash router
 │  ├─ menu.js            # REGISTRY MENU
@@ -80,7 +94,8 @@ database Google Spreadsheet + penyimpanan dokumen Google Drive.
 │     ├─ absensi.gs
 │     ├─ rekap.gs
 │     ├─ gantungan.gs
-│     └─ bon.gs
+│     ├─ bon.gs
+│     └─ sync.gs
 └─ docs/
    ├─ SETUP.md
    ├─ API.md

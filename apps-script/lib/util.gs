@@ -75,6 +75,13 @@ function monthRange_(bulan, tahun) {
   };
 }
 
+/** Tambah/kurangi hari dari string yyyy-MM-dd (zona UTC agar stabil). */
+function tambahHari_(dateKey, delta) {
+  var d = new Date(dateKey + 'T00:00:00Z');
+  d.setUTCDate(d.getUTCDate() + Number(delta || 0));
+  return d.toISOString().slice(0, 10);
+}
+
 function indexBy_(list, key) {
   var out = {};
   for (var i = 0; i < list.length; i++) out[list[i][key]] = list[i];

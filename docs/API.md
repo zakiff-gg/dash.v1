@@ -95,8 +95,8 @@ maupun estimasi upah mana pun.
 | `karyawan.list` | `{q?, status?}` | `{items:[...], total}` |
 | `karyawan.get` | `{uid}` | `{karyawan}` |
 | `karyawan.detail` | `{uid, bulan?, tahun?}` | `{karyawan, dokumen[], ringkasan, saldoBon, saldoGantungan, periode}` |
-| `karyawan.create` | `{nama, upahHarian, alamat, nik, noHp}` | `{karyawan}` |
-| `karyawan.update` | `{uid, nama, upahHarian, alamat, nik, noHp}` | `{karyawan}` |
+| `karyawan.create` | `{nama, upahHarian?, alamat?, nik?, noHp?}` | `{karyawan}` |
+| `karyawan.update` | `{uid, nama, upahHarian?, alamat?, nik?, noHp?}` | `{karyawan}` |
 | `karyawan.setStatus` | `{uid, status:'Aktif'\|'Nonaktif'}` | `{uid, status}` |
 | `karyawan.uploadDokumen` | `{uid, jenis:'foto'\|'ktp'\|'mcu', namaFile, mime, base64}` | `{file, dokumen[]}` |
 | `karyawan.hapusDokumen` | `{uid, fileId}` | `{dokumen[]}` |
@@ -139,10 +139,14 @@ Objek karyawan:
   ],
   "ringkasan": {
     "hadir": 20, "izin": 1, "sakit": 0, "alpha": 0,
-    "hariKerja": 20, "totalLembur": 12.5,
-    "upahHarian": 175000, "tarifLembur": 25000,
-    "estimasiUpah": 3812500,
-    "perProyek": [{ "proyekId": "PRJ-0001", "nama": "Renovasi Gedung A", "hariHadir": 12, "totalLembur": 8 }]
+    "hariPenuh": 18, "hariSetengah": 2, "hariKerja": 19,
+    "harian": { "2026-12-01": "penuh", "2026-12-02": "setengah" },
+    "totalLembur": 12.5,
+    "upahHarian": 175000, "tarifLembur": 17500,
+    "estimasiUpah": 3543750,
+    "perProyek": [{ "proyekId": "PRJ-0001", "nama": "Renovasi Gedung A", "pelaksana": "PT Sirla Sirli Puteri", "hariHadir": 12, "hariPenuh": 11, "hariSetengah": 2, "totalLembur": 8 }],
+    "periode": { "bulan": 12, "tahun": 2026, "dari": "2026-12-01", "sampai": "2026-12-31" },
+    "tarifInfo": { "mode": "per_karyawan", "tarifGlobal": null, "pembagi": 10, "keterangan": "Tarif lembur = upah harian / 10 (dapat diubah lewat LEMBUR_RATE)." }
   },
   "saldoBon": { "totalBon": 1000000, "totalPelunasan": 400000, "totalPembatalan": 0, "saldo": 600000 },
   "saldoGantungan": {
@@ -154,7 +158,9 @@ Objek karyawan:
 }
 ```
 
-Validasi karyawan: NIK 16 digit unik, no HP `08…` (9–13 digit), upah ≥ 0, nama wajib.
+Validasi karyawan: **hanya `nama` yang wajib**. `upahHarian` kosong disimpan sebagai 0 dan boleh
+diisi kemudian. `nik` dan `noHp` opsional; bila diisi, NIK wajib 16 digit unik dan no HP wajib
+format Indonesia `08…` (9–13 digit). Nama wajib, upah bila diisi ≥ 0.
 Folder Drive & subfolder `Pas Foto`, `KTP`, `MCU` dibuat otomatis. Upload: JPG/PNG/PDF, maks 5 MB.
 
 ---
@@ -203,8 +209,10 @@ Contoh objek proyek:
 | `absensi.upsert` | `{uid, tanggal, proyekId, status, jamMasuk, jamPulang, jamLembur, keterangan}` | `{row}` |
 | `absensi.bulk` | `{tanggal, proyekId, rows:[{uid,status,jamMasuk,jamPulang,jamLembur,keterangan}]}` | `{tersimpan, dilewati, errors[]}` |
 | `absensi.sync` | `{rows:[{uid,tanggal,proyekId,status,jamMasuk,jamPulang}]}` | `{diperbarui, dilewati, lemburDipertahankan, errors[]}` |
-| `absensi.rekap` | `{bulan, tahun, uid?, proyekId?, pelaksana?}` | `{items[], totals, periode, filter, tarifInfo, pelaksanaList, proyekList}` |
+| `absensi.rekap` | `{dari, sampai, uid?, proyekId?, pelaksana?}` (atau `{bulan, tahun}`) | `{items[], totals, periode, tanggalList, filter, tarifInfo, pelaksanaList, proyekList}` |
 | `absensi.rekapProyek` | `{proyekId, dari, sampai}` | `{proyek, items[], totals, periode, tarifInfo}` |
+| `absensi.potonganSet` | `{uid, dari, sampai, jumlah, keterangan?}` | `{potongan, saldoBon}` |
+| `absensi.potonganReset` | `{uid, dari, sampai}` | `{reset, uid, dari, sampai, saldoBon}` |
 
 Status absensi: `Hadir`, `Izin`, `Sakit`, `Alpha`. Jam `HH:mm`, lembur 0–12 (desimal).
 Kunci unik **UID + Tanggal + ID Proyek**. Satu karyawan boleh punya beberapa baris pada tanggal
@@ -226,6 +234,7 @@ Contoh baris `absensi.harian`:
   "jamMasuk": "08:00",
   "jamPulang": "17:00",
   "jamLembur": 1.5,
+  "hariKredit": 1,
   "keterangan": "",
   "belumAbsen": false
 }
@@ -233,24 +242,56 @@ Contoh baris `absensi.harian`:
 
 Baris tanpa data ditandai `belumAbsen: true` dan `status: "Belum absen"`.
 
+**Setengah hari.** Absensi dicatat dua kali sehari: `Jam Masuk` = absen pagi, `Jam Pulang` = absen
+sore. `hariKredit` bernilai:
+
+- `1` — hadir dengan jam masuk **dan** jam pulang (hari penuh),
+- `0.5` — hanya salah satu jam terisi (setengah hari),
+- `0` — status bukan `Hadir` (Izin/Sakit/Alpha).
+
+Satu tanggal hanya dihitung sekali per karyawan; bila ada beberapa baris proyek, dipakai kredit
+terbesar pada tanggal tersebut.
+
 `absensi.rekap` mengembalikan per karyawan:
 
 ```json
 {
   "uid": "SSP-0001", "nama": "Budi Santoso",
   "hadir": 20, "izin": 1, "sakit": 0, "alpha": 0,
-  "hariKerja": 20, "totalLembur": 12.5,
-  "upahHarian": 175000, "tarifLembur": 25000,
-  "estimasiUpah": 3812500,
-  "perProyek": [{ "nama": "Renovasi Gedung A", "pelaksana": "PT Sirla Sirli Puteri", "hariHadir": 12, "totalLembur": 8 }]
+  "hariPenuh": 18, "hariSetengah": 2, "hariKerja": 19,
+  "harian": { "2026-12-01": "penuh", "2026-12-02": "setengah", "2026-12-03": "izin" },
+  "totalLembur": 12.5,
+  "upahHarian": 175000, "tarifLembur": 17500,
+  "upahKotor": 3543750,
+  "estimasiUpah": 3543750,
+  "saldoBon": 500000, "potonganBon": 500000, "potonganMode": "otomatis",
+  "potonganId": "", "potonganKeterangan": "", "potonganDiperbaruiPada": "",
+  "upahBersih": 3043750,
+  "perProyek": [{ "nama": "Renovasi Gedung A", "pelaksana": "PT Sirla Sirli Puteri", "hariHadir": 12, "hariPenuh": 11, "hariSetengah": 2, "totalLembur": 8 }]
 }
 ```
 
 Hadir/Izin/Sakit/Alpha dihitung per **tanggal unik**, bukan per baris proyek.
-`estimasiUpah = hari hadir × upah harian + total lembur × tarif lembur`.
-`tarifInfo.mode` bernilai `global` (Script Property `LEMBUR_RATE`) atau `per_karyawan`
-(`upah harian ÷ 7`). Filter opsional `pelaksana` membatasi rekap pada proyek milik
-pelaksana tersebut; nilai lain ditolak dengan `VALIDASI`.
+`hariKerja = hariPenuh + (hariSetengah × 0,5)`.
+`upahKotor = hariKerja × upah harian + total lembur × tarif lembur` (`estimasiUpah` dipertahankan
+sebagai alias `upahKotor` untuk kompatibilitas).
+`upahBersih = upahKotor − potonganBon`.
+
+**Potongan bon.** `potonganBon` otomatis memakai **saldo bon outstanding** karyawan
+(`Bon − Pelunasan − Pembatalan`) pada saat rekap dihitung, sehingga `saldoBon` = nilai otomatis.
+Nilai ini dapat diganti manual lewat `absensi.potonganSet` untuk kombinasi **UID + Dari + Sampai**
+yang sama persis dengan periode rekap; setelah itu `potonganMode` menjadi `"manual"` dan
+`potonganId`/`potonganKeterangan`/`potonganDiperbaruiPada` terisi. `absensi.potonganReset`
+menghapus override sehingga kembali `"otomatis"`. Override disimpan di sheet **Potongan**
+(`ID, UID, Dari, Sampai, Jumlah, Keterangan, Diperbarui Pada`). Rekap per proyek
+(`absensi.rekapProyek`) hanya menampilkan upah kotor tanpa potongan bon.
+
+Payload `absensi.rekap` menerima rentang tanggal bebas `{dari, sampai}`. Bila kosong, dipakai
+**28 hari terakhir** (periode gajian 4 minggu). Payload lama `{bulan, tahun}` tetap didukung.
+Periode maksimal 62 hari. `tanggalList` berisi daftar tanggal pada rentang tersebut untuk kolom
+tabel. `tarifInfo.mode` bernilai `global` (Script Property `LEMBUR_RATE`) atau `per_karyawan`
+(`upah harian ÷ 10`). Filter opsional `pelaksana` membatasi rekap pada proyek milik pelaksana
+tersebut; nilai lain ditolak dengan `VALIDASI`.
 
 `absensi.sync` disiapkan untuk integrasi NFC/aplikasi absensi lain:
 
@@ -337,10 +378,31 @@ Contoh item `gantungan.saldo`:
 
 ---
 
+## Sinkronisasi offline
+
+| Action | Payload | Response |
+|---|---|---|
+| `sync.export` | – | `{exportedAt, appVersion, karyawan[], proyek[], absensi[], bon[], gantungan[], potongan[], pelaksanaList, tarifInfo, counts}` |
+
+`sync.export` mengirim **snapshot seluruh data** untuk mode offline frontend. Frontend memanggilnya:
+
+- sekali saat login pertama (unduhan awal),
+- saat tombol **Sinkron** di header ditekan,
+- otomatis di latar belakang setelah ada perubahan dan ketika perangkat kembali online.
+
+Saat offline, daftar/rekap/beranda dihitung dari snapshot di IndexedDB. App shell (HTML/CSS/JS)
+di-cache **service worker**, sehingga dashboard tetap bisa dibuka tanpa internet setelah
+dikunjungi sekali saat online. Penulisan absensi, bon,
+gantungan, serta perubahan data karyawan/proyek yang sudah ada diantrekan di browser lalu dikirim
+ulang saat online. **Tambah karyawan/proyek baru dan unggah/hapus dokumen tetap memerlukan
+koneksi.** Setiap sinkronisasi sukses memperbarui snapshot dengan data server terbaru.
+
+---
+
 ## Catatan implementasi
 
 - Semua tanggal adalah string `yyyy-MM-dd`; jam `HH:mm`. Format Indonesia hanya di frontend.
-- ID berurutan: `SSP-0001`, `PRJ-0001`, `ABS-00001`, `GNT-0001`, `BON-00001`.
+- ID berurutan: `SSP-0001`, `PRJ-0001`, `ABS-00001`, `GNT-0001`, `BON-00001`, `POT-0001`.
 - Penulisan memakai `LockService`; daftar karyawan/proyek di-cache 5 menit dan diinvalidasi saat berubah.
 - `karyawan.list` mengembalikan seluruh data (di-cache) dan filter dilakukan di browser;
   `bon.list` memakai pagination server-side.

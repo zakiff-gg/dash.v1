@@ -8,7 +8,7 @@ export const APP_CONFIG = {
   APP_VERSION: '1.0',
 
   // GANTI dengan URL Web App Apps Script yang diakhiri /exec
-  API_URL: 'https://script.google.com/macros/s/AKfycbwd-DAQyeH4djOVjnfY8lhG5iWeeKqjXVifJpMAUn9gjKcAwrs_PuvFmYaptE9Lwi9ePw/exec',
+  API_URL: 'http://localhost:8123/mock',
 
   PAGE_SIZE: 10,
   BON_PAGE_SIZE: 20,
@@ -20,5 +20,6 @@ export const APP_CONFIG = {
 
 export function isApiConfigured() {
   const url = String(APP_CONFIG.API_URL || '').trim();
-  return /^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec/.test(url) && url.indexOf('GANTI_DEPLOYMENT_ID') === -1;
+  return /^http:\/\/localhost:8123\/mock$/.test(url) ||
+    (/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec/.test(url) && url.indexOf('GANTI_DEPLOYMENT_ID') === -1);
 }

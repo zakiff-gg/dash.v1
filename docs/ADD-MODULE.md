@@ -88,6 +88,9 @@ Untuk sub-menu:
 
 Selesai. Tidak perlu mengubah `router.js`, `main.js`, atau CSS bila memakai komponen yang ada.
 
+> **Mode offline:** tambahkan file modul baru ke daftar `PRECACHE` di `sw.js`, lalu naikkan
+> `CACHE_VERSION` agar modul ikut tersedia saat offline dan cache lama dibuang.
+
 ---
 
 ## B. Menambah action backend
@@ -153,6 +156,7 @@ Edit `apps-script/router.gs`:
 - Tambahkan action ke `docs/API.md`.
 - Naikkan versi di:
   - `js/config.js` → `APP_VERSION`
+  - `sw.js` → `CACHE_VERSION`
   - `README.md` / judul versi
   - (opsional) Script Property `APP_VERSION`
 - Deploy ulang: Apps Script → **Deploy → Manage deployments → Edit → New version**.
@@ -177,6 +181,7 @@ Edit `apps-script/router.gs`:
 
 - [ ] File frontend `js/modules/xxx.js` mengekspor `render`.
 - [ ] Entri menu di `js/menu.js` (label, ikon, module).
+- [ ] File modul baru ditambahkan ke `PRECACHE` di `sw.js`; `CACHE_VERSION` dinaikkan.
 - [ ] File backend `apps-script/modules/xxx.gs` + route di `router.gs`.
 - [ ] Validasi backend lengkap & sanitasi teks.
 - [ ] Lock untuk operasi tulis; batch read/write.

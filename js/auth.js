@@ -33,7 +33,7 @@ export function getUser() {
 
 export function getLemburInfo() {
   const session = getSession();
-  return session ? { rate: session.lemburRate, divisor: session.lemburDivisor || 7 } : { rate: null, divisor: 7 };
+  return session ? { rate: session.lemburRate, divisor: session.lemburDivisor || 10 } : { rate: null, divisor: 10 };
 }
 
 export async function login(username, password) {

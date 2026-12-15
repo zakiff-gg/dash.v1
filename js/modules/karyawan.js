@@ -214,17 +214,17 @@ function openKaryawanForm(karyawan, onSaved) {
         <input name="nama" maxlength="100" required placeholder="Nama sesuai KTP" value="${escapeHtml(isEdit ? karyawan.nama : '')}">
       </label>
       <label class="field">
-        <span>Upah harian (Rp) <b class="req">*</b></span>
-        <input name="upahHarian" type="number" min="0" step="1000" required placeholder="Contoh: 175000" value="${isEdit ? Number(karyawan.upahHarian) || 0 : ''}">
-        <span class="hint">Dipakai untuk estimasi upah dan tarif lembur default (upah ÷ 7).</span>
+        <span>Upah harian (Rp)</span>
+        <input name="upahHarian" type="number" min="0" step="1000" placeholder="Contoh: 175000 (boleh diisi nanti)" value="${isEdit ? Number(karyawan.upahHarian) || 0 : ''}">
+        <span class="hint">Opsional. Dipakai untuk estimasi upah dan tarif lembur default (upah ÷ 10).</span>
       </label>
       <label class="field">
-        <span>No HP <b class="req">*</b></span>
-        <input name="noHp" type="tel" maxlength="20" required placeholder="081234567890" value="${escapeHtml(isEdit ? karyawan.noHp : '')}">
+        <span>No HP</span>
+        <input name="noHp" type="tel" maxlength="20" placeholder="081234567890 (boleh dikosongkan)" value="${escapeHtml(isEdit ? karyawan.noHp : '')}">
       </label>
       <label class="field">
-        <span>NIK <b class="req">*</b></span>
-        <input name="nik" inputmode="numeric" maxlength="16" required placeholder="16 digit angka" value="${escapeHtml(isEdit ? karyawan.nik : '')}">
+        <span>NIK</span>
+        <input name="nik" inputmode="numeric" maxlength="16" placeholder="16 digit (boleh dikosongkan)" value="${escapeHtml(isEdit ? karyawan.nik : '')}">
       </label>
       <label class="field">
         <span>Status</span>
@@ -257,9 +257,9 @@ function openKaryawanForm(karyawan, onSaved) {
 
     const fields = {};
     if (!nama) fields.nama = 'Nama wajib diisi.';
-    if (!upahRaw || Number(upahRaw) < 0) fields.upahHarian = 'Upah harian harus angka minimal 0.';
-    if (!/^\d{16}$/.test(nik)) fields.nik = 'NIK harus 16 digit angka.';
-    if (!/^08[1-9][0-9]{7,10}$/.test(noHp)) fields.noHp = 'No HP format Indonesia, contoh 081234567890.';
+    if (upahRaw !== '' && Number(upahRaw) < 0) fields.upahHarian = 'Upah harian harus angka minimal 0.';
+    if (nik && !/^\d{16}$/.test(nik)) fields.nik = 'NIK harus 16 digit angka.';
+    if (noHp && !/^08[1-9][0-9]{7,10}$/.test(noHp)) fields.noHp = 'No HP format Indonesia, contoh 081234567890.';
     if (Object.keys(fields).length) {
       applyFieldErrors(modal.root, fields);
       return;
@@ -382,9 +382,9 @@ async function renderDetail(container, uid, ctx) {
             </div>
 
             <div class="summary-strip">
-              <div class="summary-box"><span>Hadir</span><strong>${formatDesimal(ringkasan.hadir)} hari</strong></div>
+              <div class="summary-box"><span>Hari Kerja</span><strong>${formatDesimal(ringkasan.hariKerja)} hari</strong></div>
+              <div class="summary-box"><span>Penuh / 1/2</span><strong>${formatDesimal(ringkasan.hariPenuh)} / ${formatDesimal(ringkasan.hariSetengah)}</strong></div>
               <div class="summary-box"><span>Izin / Sakit</span><strong>${formatDesimal(ringkasan.izin)} / ${formatDesimal(ringkasan.sakit)}</strong></div>
-              <div class="summary-box"><span>Alpha</span><strong>${formatDesimal(ringkasan.alpha)}</strong></div>
               <div class="summary-box"><span>Total Lembur</span><strong>${formatDesimal(ringkasan.totalLembur)} jam</strong></div>
             </div>
 
@@ -402,7 +402,13 @@ async function renderDetail(container, uid, ctx) {
                 </tbody>
               </table>
             </div>` : `<p class="small muted">Belum ada absensi pada periode ini.</p>`}
-            <p class="small muted" style="margin-top:12px">Estimasi upah periode ini: <strong>${formatRupiah(ringkasan.estimasiUpah)}</strong> (${formatDesimal(ringkasan.hadir)} hari × ${formatRupiah(karyawan.upahHarian)} + lembur ${formatDesimal(ringkasan.totalLembur)} jam × ${formatRupiah(ringkasan.tarifLembur)}).</p>
+            <p class="small muted" style="margin-top:12px">
+              Upah kotor periode ini: <strong>${formatRupiah(ringkasan.upahKotor != null ? ringkasan.upahKotor : ringkasan.estimasiUpah)}</strong>
+              (${formatDesimal(ringkasan.hariKerja)} hari kerja × ${formatRupiah(karyawan.upahHarian)} + lembur ${formatDesimal(ringkasan.totalLembur)} jam × ${formatRupiah(ringkasan.tarifLembur)}).<br>
+              Potongan bon (${ringkasan.potonganMode === 'manual' ? 'manual' : 'saldo outstanding'}): <strong>−${formatRupiah(ringkasan.potonganBon || 0)}</strong>.<br>
+              Upah bersih: <strong>${formatRupiah(ringkasan.upahBersih != null ? ringkasan.upahBersih : ringkasan.estimasiUpah)}</strong>.
+              Atur potongan per periode di menu <a href="#/absensi-rekap">Rekap &amp; Upah</a>.
+            </p>
           </section>
 
           <section class="card">

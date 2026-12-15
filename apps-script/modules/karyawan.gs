@@ -66,23 +66,46 @@ function karyawanGet_(payload) {
   return { karyawan: k };
 }
 
+/** Upah harian opsional: kosong = 0 (bisa diisi belakangan). */
+function parseUpahOpsional_(value) {
+  if (value === null || value === undefined || trim_(value) === '') return 0;
+  return requireNumber_(value, 'Upah harian', 0, 100000000, false);
+}
+
+/** NIK opsional; bila diisi wajib 16 digit. */
+function parseNikOpsional_(value) {
+  var nik = normalizeDigits_(value);
+  if (nik && !validNik_(nik)) {
+    throw appError_('VALIDASI', 'NIK harus 16 digit angka.', { nik: 'NIK harus 16 digit angka.' });
+  }
+  return nik;
+}
+
+/** No HP opsional; bila diisi wajib format Indonesia. */
+function parsePhoneOpsional_(value) {
+  var noHp = normalizePhone_(value);
+  if (noHp && !validPhone_(noHp)) {
+    throw appError_('VALIDASI', 'No HP harus format Indonesia, contoh 081234567890.', {
+      noHp: 'No HP harus format Indonesia, contoh 081234567890.'
+    });
+  }
+  return noHp;
+}
+
 function karyawanCreate_(payload) {
   var nama = requireText_(payload.nama, 'Nama', 100);
-  var upah = requireNumber_(payload.upahHarian, 'Upah harian', 0, 100000000, false);
+  var upah = parseUpahOpsional_(payload.upahHarian);
   var alamat = sanitizeText_(payload.alamat, 300);
-  var nik = normalizeDigits_(payload.nik);
-  var noHp = normalizePhone_(payload.noHp);
-
-  var fields = {};
-  if (!validNik_(nik)) fields.nik = 'NIK harus 16 digit angka.';
-  if (!validPhone_(noHp)) fields.noHp = 'No HP harus format Indonesia, contoh 081234567890.';
-  if (fields.nik || fields.noHp) throw appError_('VALIDASI', 'Periksa kembali data karyawan.', fields);
+  var nik = parseNikOpsional_(payload.nik);
+  var noHp = parsePhoneOpsional_(payload.noHp);
 
   return withLock_(function () {
     var rows = readKaryawanRows_();
-    for (var i = 0; i < rows.length; i++) {
-      if (rows[i].nik === nik) {
-        throw appError_('KONFLIK', 'NIK sudah terdaftar untuk karyawan ' + rows[i].nama + '.', { nik: 'NIK sudah terdaftar.' });
+    if (nik) {
+      for (var i = 0; i < rows.length; i++) {
+        if (rows[i].nik === nik) {
+          throw appError_('KONFLIK', 'NIK sudah terdaftar untuk karyawan ' + rows[i].nama + '.', { nik: 'NIK sudah terdaftar.' });
+        }
       }
     }
     var uid = generateUid_();
@@ -112,15 +135,10 @@ function karyawanCreate_(payload) {
 function karyawanUpdate_(payload) {
   var uid = requireUid_(payload.uid);
   var nama = requireText_(payload.nama, 'Nama', 100);
-  var upah = requireNumber_(payload.upahHarian, 'Upah harian', 0, 100000000, false);
+  var upah = parseUpahOpsional_(payload.upahHarian);
   var alamat = sanitizeText_(payload.alamat, 300);
-  var nik = normalizeDigits_(payload.nik);
-  var noHp = normalizePhone_(payload.noHp);
-
-  var fields = {};
-  if (!validNik_(nik)) fields.nik = 'NIK harus 16 digit angka.';
-  if (!validPhone_(noHp)) fields.noHp = 'No HP harus format Indonesia, contoh 081234567890.';
-  if (fields.nik || fields.noHp) throw appError_('VALIDASI', 'Periksa kembali data karyawan.', fields);
+  var nik = parseNikOpsional_(payload.nik);
+  var noHp = parsePhoneOpsional_(payload.noHp);
 
   return withLock_(function () {
     var table = readTable_(SHEET_NAMES_.KARYAWAN);
@@ -128,9 +146,11 @@ function karyawanUpdate_(payload) {
     if (!row) throw appError_('NOT_FOUND', 'Karyawan tidak ditemukan.');
 
     var all = table.rows.map(mapKaryawan_);
-    for (var i = 0; i < all.length; i++) {
-      if (all[i].uid !== uid && all[i].nik === nik) {
-        throw appError_('KONFLIK', 'NIK sudah terdaftar untuk karyawan ' + all[i].nama + '.', { nik: 'NIK sudah terdaftar.' });
+    if (nik) {
+      for (var i = 0; i < all.length; i++) {
+        if (all[i].uid !== uid && all[i].nik === nik) {
+          throw appError_('KONFLIK', 'NIK sudah terdaftar untuk karyawan ' + all[i].nama + '.', { nik: 'NIK sudah terdaftar.' });
+        }
       }
     }
 

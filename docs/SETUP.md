@@ -39,6 +39,7 @@ Sheet dan header dibuat otomatis oleh `setupSpreadsheet()` pada langkah 6:
 | Absensi  | ID, UID, Tanggal, ID Proyek, Jam Masuk, Jam Pulang, Status, Jam Lembur, Keterangan |
 | Gantungan| ID, UID, Tanggal, Jenis, Jumlah Hari, Upah Harian, Nominal, Keterangan, Dibuat Pada |
 | Bon      | ID, UID, Tanggal, Jumlah, Keterangan, Jenis, Dibuat Pada |
+| Potongan | ID, UID, Dari, Sampai, Jumlah, Keterangan, Diperbarui Pada |
 | Users    | username, password hash, role |
 
 ---
@@ -95,6 +96,7 @@ atau akun itu membagikan folder ke akun admin lain.
    | `rekap.gs` | `apps-script/modules/rekap.gs` |
    | `gantungan.gs` | `apps-script/modules/gantungan.gs` |
    | `bon.gs` | `apps-script/modules/bon.gs` |
+   | `sync.gs` | `apps-script/modules/sync.gs` |
 
 4. Hapus file default `Code.gs` / `myFunction` bila ada.
 5. Tampilkan manifest: **Project Settings** (ikon gerigi) → centang **“Show appsscript.json
@@ -141,7 +143,7 @@ Di Apps Script: **Project Settings** → **Script Properties** → **Add script 
 | `DRIVE_ROOT_FOLDER_ID` | ✅ | ID folder root langkah 2 |
 | `ADMIN_USERNAME` | ✅ saat setup | `admin` (huruf kecil) |
 | `ADMIN_PASSWORD` | ✅ saat setup | minimal 8 karakter |
-| `LEMBUR_RATE` | opsional | Tarif lembur Rp/jam untuk **semua** karyawan. Kosong = upah harian ÷ 7 per karyawan. |
+| `LEMBUR_RATE` | opsional | Tarif lembur Rp/jam untuk **semua** karyawan. Kosong = upah harian ÷ 10 per karyawan. |
 | `APP_VERSION` | opsional | default `1.0` |
 
 Konfigurasi alternatif: `SPREADSHEET_ID` dan `DRIVE_ROOT_FOLDER_ID` juga bisa diisi langsung
@@ -161,7 +163,7 @@ di `config.gs`, tetapi Script Properties lebih aman dan tidak ikut ter-commit.
 
    ```text
    Setup selesai.
-   - Sheet dibuat: Karyawan, Proyek, Absensi, Gantungan, Bon, Users
+   - Sheet dibuat: Karyawan, Proyek, Absensi, Gantungan, Bon, Potongan, Users
    - Admin: dibuat
    - Versi aplikasi: 1.0
    ```
@@ -189,6 +191,26 @@ Mandor Khayat. Migrasi aman dijalankan berulang; header yang sudah baru tidak di
 Sheet **Gantungan** juga dibuat otomatis saat `setupSpreadsheet()` dijalankan ulang pada
 spreadsheet lama. Data Karyawan, Proyek, Absensi, dan Bon **tidak disentuh**. Setelah sheet
 tersedia, menu **Gantungan** di dashboard langsung bisa dipakai.
+
+### Memperbarui dari versi sebelumnya (offline, rekap 28 hari, potongan bon)
+
+1. Tambahkan file baru `sync.gs` (`apps-script/modules/sync.gs`) di editor Apps Script bila belum ada.
+2. Ganti isi `config.gs`, `setup.gs`, `rekap.gs`, `absensi.gs`, `karyawan.gs`, `sync.gs`, dan
+   `router.gs` dengan versi terbaru dari repo.
+3. Jalankan ulang **`setupSpreadsheet`** (aman, tidak menghapus data; membuat sheet **Potongan** bila belum ada).
+4. Deploy versi baru: **Deploy → Manage deployments → Edit → New version → Deploy**.
+5. Muat ulang dashboard, login, lalu tekan tombol **Sinkron** di header sekali untuk mengunduh
+   snapshot offline terbaru.
+
+### Potongan bon pada Rekap & Upah
+
+Rumus upah bersih = `(hari kerja × upah harian) + (jam lembur × tarif lembur) − potongan bon`.
+Secara default potongan bon diambil otomatis dari **saldo bon outstanding** karyawan
+(`Bon − Pelunasan − Pembatalan`). Pada menu **Rekap & Upah**, klik angka di kolom **Potongan Bon**
+untuk mengganti nilai potongan sesuai kebijakan perusahaan; nilai itu disimpan di sheet **Potongan**
+per kombinasi karyawan + rentang tanggal rekap dan dipakai lagi saat rekap periode yang sama dibuka.
+Tombol **Kembalikan otomatis** menghapus override tersebut. Bila rentang tanggal diubah, potongan
+manual untuk rentang lama tidak berlaku dan nilai kembali otomatis sampai diatur lagi.
 
 ---
 
@@ -246,6 +268,26 @@ Jika muncul error:
   akses `Anyone`, dan kode terbaru sudah di-deploy.
 - **“Tidak dapat menghubungi server”** → cek koneksi, URL, dan apakah deployment masih aktif.
 
+### Mode offline
+
+Setelah login pertama, dashboard mengunduh snapshot seluruh data ke browser (IndexedDB) dan
+mendaftarkan **service worker** yang menyimpan app shell (HTML, CSS, JS). Dengan begitu
+dashboard tetap bisa dibuka dan dipakai tanpa internet, termasuk setelah tab/browser ditutup.
+Tombol **Sinkron** di header menampilkan status (online/offline), jam sinkron terakhir, dan
+jumlah perubahan yang masih menunggu. Saat offline:
+
+- daftar karyawan, proyek, absensi, rekap, bon, dan gantungan tetap bisa dibuka,
+- input absensi, bon, gantungan, serta edit data yang sudah ada disimpan di antrean browser,
+- perubahan dikirim otomatis ketika kembali online atau saat tombol **Sinkron** ditekan
+  (selama dashboard masih terbuka),
+- tambah karyawan/proyek baru dan unggah dokumen tetap memerlukan koneksi internet.
+
+Service worker hanya aktif di **HTTPS** (GitHub Pages) atau `localhost`. Kunjungi dashboard
+sekali saat online agar app shell tersimpan. Setelah mengubah file statis dan men-deploy ulang,
+naikkan `CACHE_VERSION` di `sw.js` agar browser membuang cache lama. Data offline hanya
+tersimpan di perangkat tersebut; logout tidak menghapus snapshot. Gunakan **Sinkron** setelah
+login agar data terbaru tersedia.
+
 ---
 
 ## 10. Publikasikan lewat GitHub Pages
@@ -290,7 +332,7 @@ Reset/ganti password (belum ada UI ganti password di v1.0):
 ## 12. Mengubah tarif lembur
 
 - **Global:** isi `LEMBUR_RATE` (contoh `25000`) di Script Properties. Semua karyawan memakai tarif ini.
-- **Per karyawan (default):** kosongkan `LEMBUR_RATE`. Tarif = upah harian ÷ 7.
+- **Per karyawan (default):** kosongkan `LEMBUR_RATE`. Tarif = upah harian ÷ 10.
 - Setelah diubah, login ulang atau muat ulang rekap agar nilai terbaru dipakai.
 
 ---
@@ -318,3 +360,5 @@ Reset/ganti password (belum ada UI ganti password di v1.0):
 - [ ] Repo GitHub tidak memuat ID spreadsheet/folder, password, atau token.
 - [ ] URL `/exec` boleh diketahui publik; **token sesi** yang melindungi data.
 - [ ] Logout dari perangkat bersama; sesi berlaku maksimal 8 jam.
+- [ ] Pada perangkat bersama, hapus data situs setelah logout karena snapshot offline berisi NIK dan data sensitif lain.
+- [ ] Frontend diakses lewat HTTPS (GitHub Pages) agar token dan data tidak melewati koneksi tak terenkripsi.

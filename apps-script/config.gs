@@ -5,7 +5,7 @@
  * Nilai produksi dibaca dari Script Properties (Project Settings > Script Properties):
  *   SPREADSHEET_ID       (wajib) ID spreadsheet database
  *   DRIVE_ROOT_FOLDER_ID (wajib) ID folder Drive root dokumen karyawan
- *   LEMBUR_RATE          (opsional) tarif lembur Rp/jam. Kosong = upah harian / 7
+ *   LEMBUR_RATE          (opsional) tarif lembur Rp/jam. Kosong = upah harian / 10
  *   APP_VERSION          (opsional) default "1.0"
  *   ADMIN_USERNAME       (saat setup) default "admin"
  *   ADMIN_PASSWORD       (saat setup) password admin awal, hapus setelah setup
@@ -22,7 +22,7 @@ var CONFIG = {
   CACHE_TTL_SECONDS: 300,             // 5 menit
   MAX_UPLOAD_BYTES: 5 * 1024 * 1024,  // 5 MB
   ALLOWED_UPLOAD_MIME: ['image/jpeg', 'image/png', 'application/pdf'],
-  LEMBUR_DIVISOR: 7,                  // tarif default = upah harian / 7
+  LEMBUR_DIVISOR: 10,                 // tarif default = upah harian / 10
   MAX_LEMBUR_JAM: 12,
   MAX_LOGIN_ATTEMPTS: 10,
   LOGIN_WINDOW_SECONDS: 900
@@ -42,6 +42,7 @@ var SHEET_NAMES_ = {
   ABSENSI: 'Absensi',
   GANTUNGAN: 'Gantungan',
   BON: 'Bon',
+  POTONGAN: 'Potongan',
   USERS: 'Users'
 };
 
@@ -51,6 +52,7 @@ var HEADERS_ = {
   Absensi: ['ID', 'UID', 'Tanggal', 'ID Proyek', 'Jam Masuk', 'Jam Pulang', 'Status', 'Jam Lembur', 'Keterangan'],
   Gantungan: ['ID', 'UID', 'Tanggal', 'Jenis', 'Jumlah Hari', 'Upah Harian', 'Nominal', 'Keterangan', 'Dibuat Pada'],
   Bon: ['ID', 'UID', 'Tanggal', 'Jumlah', 'Keterangan', 'Jenis', 'Dibuat Pada'],
+  Potongan: ['ID', 'UID', 'Dari', 'Sampai', 'Jumlah', 'Keterangan', 'Diperbarui Pada'],
   Users: ['username', 'password hash', 'role']
 };
 

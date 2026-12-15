@@ -20,6 +20,5 @@ export const APP_CONFIG = {
 
 export function isApiConfigured() {
   const url = String(APP_CONFIG.API_URL || '').trim();
-  return /^http:\/\/localhost:8123\/mock$/.test(url) ||
-    (/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec/.test(url) && url.indexOf('GANTI_DEPLOYMENT_ID') === -1);
+  return /^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec/.test(url) && url.indexOf('GANTI_DEPLOYMENT_ID') === -1;
 }
